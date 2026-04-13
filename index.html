@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarath | Video Editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #2c0a01;
+            --secondary-bg: rgba(44, 10, 1, 0.03);
+            --border-color: rgba(44, 10, 1, 0.1);
+            --transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            --font-main: 'Inter', sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-main);
+            /* Removed overflow-x: hidden from body to ensure position: sticky works smoothly across all browsers */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Utility */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 120px 24px;
+            text-align: center;
+        }
+
+        /* Scroll Reveal Utilities */
+        .reveal {
+            opacity: 0;
+            transition: opacity 1s ease-out, transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        .fade-up { transform: translateY(40px); }
+        .fade-down { transform: translateY(-40px); }
+        .slide-left { transform: translateX(40px); }
+        .slide-right { transform: translateX(-40px); }
+        .scale-up { transform: scale(0.95); }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translate(0, 0) scale(1);
+        }
+
+        /* Staggered Delays */
+        .stagger-1 { transition-delay: 0.1s; }
+        .stagger-2 { transition-delay: 0.3s; }
+        .stagger-3 { transition-delay: 0.5s; }
+        .stagger-4 { transition-delay: 0.7s; }
+
+        /* Premium Reel Reveal (Fade + Scale + Slide) */
+        .reels-section .reveal {
+            opacity: 0;
+            transform: translateY(50px) scale(0.9);
+            transition: 
+                opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), 
+                transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reels-section .reveal.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        h2 {
+            font-size: 2.5rem;
+            font-weight: 500;
+            letter-spacing: -0.02em;
+            margin-bottom: 4rem;
+        }
+
+        /* Hero Section */
+        #hero {
+            position: relative;
+            height: 600vh; /* Increased to account for the -100vh overlap from content-wrapper below */
+        }
+
+        .hero-sticky {
+            position: sticky;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            height: 100vh;
+            width: 100%; /* Changed from 100vw to avoid horizontal scrollbar issues */
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end; /* Changed to bottom alignment */
+            justify-content: center;
+            padding-bottom: 18vh; /* Positioned roughly 20% up from bottom */
+            background-color: #000;
+        }
+        
+        .content-wrapper {
+            position: relative;
+            z-index: 10;
+            background-color: var(--bg-color);
+            margin-top: -100vh; /* Pulls content up to precisely overlap the sticky hero while it's still staying put */
+            min-height: 100vh;
+        }
+
+        #hero-canvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 100%;
+            min-height: 100%;
+            object-fit: cover;
+            z-index: 0;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .book-now-btn {
+            display: inline-block;
+            padding: 18px 48px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 100px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            text-decoration: none;
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.6),
+                0 10px 30px rgba(0, 0, 0, 0.15);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+        }
+
+        .book-now-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.8),
+                0 15px 40px rgba(0, 0, 0, 0.25);
+            letter-spacing: 0.2em;
+        }
+
+        .hero-gradient {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 0%, transparent 60%, var(--bg-color) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 80px 24px; }
+            h2 { font-size: 2rem; }
+        }
+
+        /* Navigation Bar */
+        .navbar {
+            position: fixed;
+            top: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 1000px;
+            height: 64px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+            z-index: 9999;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.08);
+            transition: var(--transition);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: #000;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            opacity: 0.6;
+        }
+
+        .about-btn {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 10px 24px;
+            border-radius: 100px;
+            text-decoration: none;
+            color: #000;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        .about-btn:hover {
+            background: rgba(255, 255, 255, 0.8);
+            transform: scale(1.02);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 850px) {
+            .nav-links { display: none; } /* Simplified for mobile for now */
+            .navbar { justify-content: flex-end; }
+        }
+
+        /* What I Create Section */
+        #arsenal {
+            padding-top: 180px;
+            padding-bottom: 80px;
+            background-color: #ffffff;
+            text-align: center;
+        }
+
+        .steve-jobs-title {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-color);
+            margin: 0;
+            margin-bottom: 8px;
+            letter-spacing: -0.03em;
+        }
+
+        .steve-jobs-subtitle {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 300;
+            color: rgba(44, 10, 1, 0.6);
+            margin: 0;
+            margin-bottom: 80px;
+            letter-spacing: -0.01em;
+        }
+
+        .action-buttons-wrapper {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 80px;
+        }
+
+        .pill-action-btn {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 100px;
+            padding: 14px 28px;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        .pill-action-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.4);
+            border-color: rgba(160, 32, 240, 0.3);
+            box-shadow: 
+                0 10px 25px rgba(160, 32, 240, 0.15),
+                inset 0 1px 2px rgba(255,255,255,0.8);
+        }
+
+        .reels-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 40px;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .reel-glass-card {
+            aspect-ratio: 9/16;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            box-shadow: 
+                0 15px 35px rgba(0,0,0,0.07),
+                0 0 20px rgba(160, 32, 240, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            overflow: hidden;
+            position: relative;
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reel-glass-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 
+                0 25px 50px rgba(0,0,0,0.1),
+                0 0 30px rgba(160, 32, 240, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+
+        .reel-glass-card video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            pointer-events: none;
+        }
+
+        .card-tagline {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 50px 20px 30px;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 100%);
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 10;
+        }
+
+        .card-tagline span {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            font-size: 1.1rem;
+            color: #ffffff;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        .card-tagline .highlight {
+            color: #d1a3ff;
+            font-weight: 600;
+        }
+
+        @media (max-width: 900px) {
+            .reels-grid {
+                grid-template-columns: 1fr;
+                gap: 32px;
+                max-width: 450px;
+            }
+        }
+
+        .badge:hover {
+            transform: scale(1.02);
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+
+
+
+
+        .btn {
+            display: inline-block;
+            padding: 16px 40px;
+            background: var(--text-color);
+            color: var(--bg-color);
+            border: none;
+            border-radius: 100px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 24px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(44, 10, 1, 0.15);
+        }
+
+        /* Certificate & Image Section */
+        .cert-section {
+            padding: 80px 24px 0;
+            text-align: center;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 60px;
+        }
+
+
+        .cert-btn {
+            display: inline-block;
+            padding: 16px 40px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 100px;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-color);
+            text-decoration: none;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .cert-btn:hover {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.4);
+            box-shadow: 
+                0 15px 50px rgba(0, 0, 0, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .bubu-dudu-img {
+            max-width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .portfolio-video-container {
+            width: 100%;
+            max-width: 1200px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            margin: 20px auto;
+        }
+
+        .portfolio-video-container video {
+            width: 100%;
+            display: block;
+        }
+
+        /* Contact Section */
+        #contact {
+            padding-top: 80px;
+            padding-bottom: 160px;
+            background: #ffffff;
+        }
+
+        .contact-card {
+            background: radial-gradient(circle at center, rgba(235, 220, 255, 0.4) 0%, rgba(255, 255, 255, 1) 70%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            padding: 80px 40px;
+            border-radius: 32px;
+            max-width: 650px;
+            margin: 0 auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .contact-form {
+            display: flex;
+            gap: 12px;
+            width: 100%;
+            max-width: 480px;
+            margin-top: 32px;
+        }
+
+        .contact-form input {
+            flex: 1;
+            border-radius: 100px;
+            background: #ffffff;
+            border: 1px solid rgba(0,0,0,0.08);
+            padding: 16px 24px;
+            font-size: 1.05rem;
+            outline: none;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.02);
+            transition: all 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+        }
+
+        .contact-form input:focus {
+            border-color: rgba(160, 32, 240, 0.4);
+            box-shadow: 0 0 15px rgba(160, 32, 240, 0.1);
+        }
+
+        .contact-form .btn {
+            margin-top: 0;
+            padding: 16px 32px;
+            border-radius: 100px;
+            background: var(--text-color);
+            color: #fff;
+            border: none;
+            font-weight: 500;
+            font-size: 1.05rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+        }
+
+        .contact-form .btn:hover {
+            background: #000;
+            transform: scale(1.02);
+        }
+
+        @media (max-width: 500px) {
+            .contact-form { flex-direction: column; }
+            .contact-form .btn { width: 100%; margin-top: 12px; }
+        }
+
+    </style>
+</head>
+<body>
+    
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-links">
+            <a href="#skills">What I Create</a>
+            <a href="#contact">Contact</a>
+        </div>
+        <a href="#about" class="about-btn">About</a>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="hero">
+        <div class="hero-sticky">
+            <canvas id="hero-canvas"></canvas>
+            <div class="hero-gradient"></div>
+            
+            <!-- Book Now Button Overlay -->
+            <div class="hero-content reveal fade-up">
+                <a href="#contact" class="book-now-btn">Book Now</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="content-wrapper">
+        <section id="skills" class="container" style="padding-top: 160px; padding-bottom: 0;">
+        <div class="reveal fade-up">
+            <h2 class="steve-jobs-title">What I Create</h2>
+            <p class="steve-jobs-subtitle" style="margin-bottom: 80px;">Simple tools. Powerful results.</p>
+        </div>
+
+        <div class="action-buttons-wrapper reveal fade-up stagger-1">
+            <button class="pill-action-btn">
+                <span class="btn-icon">🎬</span> Create Motion
+            </button>
+            <button class="pill-action-btn">
+                <span class="btn-icon">✨</span> Build Identity
+            </button>
+            <button class="pill-action-btn">
+                <span class="btn-icon">📱</span> Grow Online
+            </button>
+            <button class="pill-action-btn">
+                <span class="btn-icon">🎓</span> Learn Fast
+            </button>
+        </div>
+
+        <div class="reels-grid">
+            <!-- Glass Box 1 -->
+            <div class="reel-glass-card reveal fade-up stagger-2">
+                <video autoplay muted loop playsinline>
+                    <source src="video section/3 videos/1video.mp4" type="video/mp4">
+                </video>
+                <div class="card-tagline">
+                    <span>they said you <span class="highlight">can’t</span></span>
+                </div>
+            </div>
+            <!-- Glass Box 2 -->
+            <div class="reel-glass-card reveal fade-up stagger-3">
+                <video autoplay muted loop playsinline>
+                    <source src="video section/3 videos/2video.mp4" type="video/mp4">
+                </video>
+                <div class="card-tagline">
+                    <span>what’s <span class="highlight">stopping</span> you?</span>
+                </div>
+            </div>
+            <!-- Glass Box 3 -->
+            <div class="reel-glass-card reveal fade-up stagger-4">
+                <video autoplay muted loop playsinline>
+                    <source src="video section/3 videos/3video.mp4" type="video/mp4">
+                </video>
+                <div class="card-tagline">
+                    <span><span class="highlight">start</span> now.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Certificate & Image Section -->
+    <section class="cert-section container">
+        <a href="my certificate/pdf/certificate.pdf" target="_blank" class="cert-btn reveal fade-up">(certificate)</a>
+        
+        <div class="portfolio-video-container reveal fade-up stagger-1">
+            <video autoplay muted playsinline>
+                <source src="my portfolio sarath/portfolio video/website sarath protfollio.mp4" type="video/mp4">
+            </video>
+        </div>
+
+        <img src="dudu and bubu/cute image/Bubu and Dudu at work.png" alt="Bubu and Dudu at work" class="bubu-dudu-img reveal fade-up stagger-2">
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="container" style="padding-top: 0;">
+        <div class="reveal fade-up contact-card">
+            <h2 class="steve-jobs-title" style="font-size: 2.8rem; margin-bottom: 10px;">Let's build something great.</h2>
+            <form class="contact-form" onsubmit="alerts(event)">
+                <input type="email" placeholder="hello@yourdomain.com" required>
+                <button type="submit" class="btn">Get in touch</button>
+            </form>
+        </div>
+    </section>
+    </div>
+
+    <!-- JavaScript for Animations and Interactions -->
+    <script>
+        // 1. Form submission dummy handler
+        window.alerts = function(e) {
+            e.preventDefault();
+            alert("Thanks! Your message has been simulated to send.");
+        }
+
+        // 2. Bento Grid Cards (No JS needed)
+
+        // 3. Scroll Reveal Animations (Intersection Observer)
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.15
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    // Optional: Unobserve after revealing to animate only once
+                    // observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(element => {
+            observer.observe(element);
+        });
+
+        // 4. Scroll Canvas Animation
+        const canvas = document.getElementById("hero-canvas");
+        const context = canvas.getContext("2d");
+        const heroSection = document.getElementById("hero");
+        const frameCount = 186;
+        
+        // Fast preloading optimization
+        const images = [];
+        let loadedCount = 0;
+        let canvasTicking = false;
+
+        // Image source generator
+        const getFrameSrc = (index) => `HEROSECTION/SCROLL ANIMATION/ezgif-frame-${index.toString().padStart(3, '0')}.png`;
+
+        for (let i = 1; i <= frameCount; i++) {
+            const img = new Image();
+            img.src = getFrameSrc(i);
+            images.push(img);
+            img.onload = () => {
+                loadedCount++;
+                if (loadedCount === 1) requestAnimationFrame(() => drawImage(0));
+            };
+        }
+
+        const updateCanvasSize = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            if (images[0] && images[0].complete) {
+                requestAnimationFrame(() => drawImage(Math.floor(getScrollProgress() * (frameCount - 1))));
+            }
+        };
+        window.addEventListener("resize", updateCanvasSize);
+        updateCanvasSize(); // Initial call
+
+        function drawImage(index) {
+            const img = images[index];
+            if (!img || !img.complete || img.naturalWidth === 0) return;
+            
+            const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            const x = (canvas.width - w) / 2;
+            const y = (canvas.height - h) / 2;
+            
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(img, x, y, w, h);
+        }
+
+        function getScrollProgress() {
+            const startScroll = heroSection.offsetTop;
+            const endScroll = startScroll + heroSection.offsetHeight - window.innerHeight;
+            let progress = (window.scrollY - startScroll) / (endScroll - startScroll);
+            return Math.max(0, Math.min(1, progress));
+        }
+
+        window.addEventListener('scroll', () => {
+            if (!canvasTicking) {
+                window.requestAnimationFrame(() => {
+                    const progress = getScrollProgress();
+                    const frameIndex = Math.floor(progress * (frameCount - 1));
+                    drawImage(frameIndex);
+                    
+                    canvasTicking = false;
+                });
+                canvasTicking = true;
+            }
+        });
+    </script>
+</body>
+</html>
